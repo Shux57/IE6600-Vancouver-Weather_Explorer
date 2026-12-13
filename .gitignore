@@ -1,0 +1,21 @@
+# Local datasets - stored in AWS S3
+data/
+
+# AWS credentials and environment variables
+.env
+.env.*
+.aws/
+**/.aws/
+.streamlit/secrets.toml
+
+# Python cache and virtual environment
+__pycache__/
+*.pyc
+.venv/
+
+# Jupyter temporary files
+.ipynb_checkpoints/
+
+# System files
+.DS_Store
+Thumbs.db
