@@ -86,7 +86,11 @@ if filtered_df.empty:
 st.subheader("Weather Overview")
 
 avg_temp = filtered_df["Mean_Temp"].mean()
-total_precip = filtered_df["Precipitation"].sum()
+annual_precip = (
+    filtered_df.groupby("Year")["Precipitation"]
+    .sum()
+)
+avg_annual_precip = annual_precip.mean()
 wet_days = filtered_df["Wet_Day"].sum()
 
 col1, col2, col3 = st.columns(3)
@@ -99,8 +103,8 @@ with col1:
 
 with col2:
     st.metric(
-        "Total Precipitation",
-        f"{total_precip:,.1f} mm"
+        "Average Annual Precipitation",
+        f"{avg_annual_precip:,.1f} mm"
     )
 
 with col3:
@@ -166,11 +170,22 @@ with tab1:
 # --------------------------------------------------
 
 with tab2:
-    st.subheader("Monthly Precipitation")
+    st.subheader("Average Monthly Precipitation")
 
+    # Total precipitation for each year and month
+    year_month_precip = (
+        filtered_df.groupby(
+            ["Year", "Month"],
+            as_index=False
+        )["Precipitation"].sum()
+    )
+
+    # Average monthly precipitation across selected years
     monthly_precip = (
-        filtered_df.groupby("Month", as_index=False)
-        ["Precipitation"].sum()
+        year_month_precip.groupby(
+            "Month",
+            as_index=False
+        )["Precipitation"].mean()
     )
 
     monthly_precip["Month_Name"] = pd.to_datetime(
@@ -184,9 +199,9 @@ with tab2:
         y="Precipitation",
         labels={
             "Month_Name": "Month",
-            "Precipitation": "Total Precipitation (mm)"
+            "Precipitation": "Average Monthly Precipitation (mm)"
         },
-        title="Total Precipitation by Month",
+        title="Average Monthly Precipitation in Vancouver",
         color_discrete_sequence=["#4D91C6"]
     )
 
@@ -204,8 +219,10 @@ with tab2:
     st.plotly_chart(fig2, use_container_width=True)
 
     st.caption(
-        "Monthly precipitation totals are aggregated "
-        "across the selected years and seasons."
+        "Each bar represents the average monthly "
+        "precipitation total across the selected years. "
+        "Only months included in the selected seasons "
+        "are displayed."
     )
 
 # --------------------------------------------------
@@ -247,8 +264,79 @@ with tab3:
         "mean temperatures across selected seasons."
     )
 
+
 # --------------------------------------------------
-# 6. Data Source and Limitations
+# 6. Key Insights
+# --------------------------------------------------
+
+st.divider()
+st.subheader("Key Insights")
+
+st.write(
+    "The following insights are automatically generated "
+    "based on the selected years and seasons."
+)
+
+# Annual average temperatures
+annual_avg = (
+    filtered_df.groupby("Year")["Mean_Temp"]
+    .mean()
+)
+
+# Monthly average daily precipitation
+monthly_avg_precip = (
+    filtered_df.groupby("Month")["Precipitation"]
+    .mean()
+)
+
+month_names = {
+    1: "January", 2: "February", 3: "March",
+    4: "April", 5: "May", 6: "June",
+    7: "July", 8: "August", 9: "September",
+    10: "October", 11: "November", 12: "December"
+}
+
+if len(annual_avg) >= 2:
+    warmest_year = int(annual_avg.idxmax())
+    coolest_year = int(annual_avg.idxmin())
+
+    st.markdown(
+        f"**Warmest selected year:** {warmest_year}, "
+        f"with an average temperature of "
+        f"{annual_avg.max():.1f} °C."
+    )
+
+    st.markdown(
+        f"**Coolest selected year:** {coolest_year}, "
+        f"with an average temperature of "
+        f"{annual_avg.min():.1f} °C."
+    )
+else:
+    st.markdown(
+        f"**Average temperature:** "
+        f"{annual_avg.iloc[0]:.1f} °C "
+        f"for the selected year and seasons."
+    )
+
+# Wettest calendar month based on average daily precipitation
+wettest_month = int(monthly_avg_precip.idxmax())
+
+st.markdown(
+    f"**Wettest selected calendar month:** "
+    f"{month_names[wettest_month]}, "
+    f"with an average daily precipitation of "
+    f"{monthly_avg_precip.max():.1f} mm."
+)
+
+st.info(
+    "These findings describe the filtered historical "
+    "weather data and do not necessarily indicate "
+    "long-term climate change."
+)
+
+
+# --------------------------------------------------
+# 7. Data Source and Limitations
 # --------------------------------------------------
 
 st.divider()
